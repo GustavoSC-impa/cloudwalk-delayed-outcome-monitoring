@@ -6,6 +6,7 @@ import pandas as pd
 # Cores. Para trocar: edite aqui ou, no notebook, graficos.CORES["Brier"] = "red"
 CORES = {
     "Brier": "#4c78a8",                # azul
+    "Limiar": "#000000",               # preto (linha do limiar de alerta, tracejada)
     "Probabilidade média": "#f58518",  # laranja
     "Erro médio": "#54a24b",           # verde
     "Zero": "#000000",                 # preto (linha do zero)
@@ -381,3 +382,22 @@ def grafico_media_vs_referencia(df, base, titulo="Média prevista x referência"
     if mascara is not None:
         camadas = _faixas_anomalas(mascara, tabela["semana"], cor) + camadas
     return camadas.properties(title=titulo, width=600, height=250)
+
+
+def grafico_brier_limiar(df, limiar=LIMIAR_ANOMALIA, titulo="Brier por semana e limiar de alerta"):
+    """Brier por semana da transação + linha horizontal no limiar de alerta.
+
+    `df` precisa de desfecho (colunas timestamp, desfecho, probabilidade).
+    """
+    tabela = _tabela_para_grafico(df)
+    rotulo_limiar = f"Limiar de alerta ({limiar:.2f})"
+    cor = _cor_legenda({"Brier da semana": CORES["Brier"], rotulo_limiar: CORES["Limiar"]})
+
+    curva = _rotular(alt.Chart(tabela), "Brier da semana").mark_line(point=True).encode(
+        x=alt.X("semana:T", title="Semana da transação"),
+        y=alt.Y("brier:Q", title="Brier (menor é melhor)", scale=alt.Scale(domain=[0.085, 0.400], nice=False)),
+        color=cor,
+        tooltip=["semana:T", alt.Tooltip("brier:Q", format=".4f"), "n:Q"],
+    )
+    linha = _linha_horizontal(limiar, rotulo_limiar, cor)
+    return (curva + linha).properties(title=titulo, width=700, height=250)
