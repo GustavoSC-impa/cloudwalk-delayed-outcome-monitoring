@@ -12,19 +12,28 @@ known at each point in time.
 
 ```
 .
-├── data/       # input data from the challenge package
-├── docs/       # problem statement and technical notes
-├── results/    # outputs: decision logs, plots, metrics
-└── src/        # code
+├── 02-monitoramento/   # challenge package: data, replay.py reader, statement, code
+│   └── dados/          # historico, previsoes, desfechos (CSV) + metadata
+├── docs/               # general instructions, guidelines, package notes
+├── results/            # outputs: decision logs, plots, metrics
+├── Dockerfile
+└── pyproject.toml, uv.lock   # pinned environment (uv, Python 3.12)
 ```
 
 ## How to run
 
-Environment managed with [`uv`](https://docs.astral.sh/uv/) (Python 3.12).
+With Docker:
 
 ```bash
-uv sync
-# commands will be added here
+docker build -t monitoring .
+docker run --rm monitoring
+```
+
+Or with [`uv`](https://docs.astral.sh/uv/) (Python 3.12):
+
+```bash
+uv sync --frozen
+uv run --frozen python 02-monitoramento/replay.py --ate 2023-06-01T00:00:00Z
 ```
 
 ## Approach

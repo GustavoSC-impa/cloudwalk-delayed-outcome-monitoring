@@ -1,0 +1,17 @@
+{
+  "README.md": "7ea2303e2a97b3facb3a926c1ed76769b1aecd611b7ec66d3a97fa32be126f3e",
+  ".python-version": "7b55f8e67b5623c4bef3fa691288da9437d79d3aba156de48d481db32ac7d16d",
+  "02-monitoramento/DATASETS_PUBLICOS.md": "83c007937b819ea12120dac5ff93fad6b8a7ca80ccafe7d813009d95f64dcd78",
+  "02-monitoramento/DICIONARIO.md": "984add5cef2aabf75d660e07d0e7cb75e7bb623443568a118373aa28a34a3169",
+  "02-monitoramento/README.md": "145af95876d987a39b6c63bc3f4ad403db6cb597c972954451d0622d20889c2e",
+  "02-monitoramento/dados/desfechos.csv": "e22de231467d31145600d900c031ef82247abb3320338842ec560afb13450efb",
+  "02-monitoramento/dados/historico.csv": "f93bba24a545dddee1dbdc4d9132deb748f8ddaaced53a25106b3a10c208fa53",
+  "02-monitoramento/dados/metadados.json": "f41aa6d8c3d095d0b73071df166af1bc0d5e7a7592f81fb8a9ed25525a68b02b",
+  "02-monitoramento/dados/previsoes.csv": "9c5476fb55e610eeb4dbfb9981c426fdf821b00890a7f0f2942d26a210909917",
+  "02-monitoramento/replay.py": "61fbb38f829f178a60b4a97e92b592f6e5ed1d536c637a83fb62174a51c7a938",
+  "docs/fontes-acesso.json": "4cd0ea0c5dfe8426b2461776feb3c133d08fad07b15507ce2b49f2137801b2aa",
+  "docs/fontes-openml.json": "11d35037f8c2a97b6acf398421f5bfb4341c5ddc90c9516306514965b646dd64",
+  "docs/fontes-verificadas.json": "167ed98cc8d385453d3fa2864068fce474b147c44a0b0023b60c97936367269c",
+  "pyproject.toml": "28649ff7c3075bac49736dc0bf62b72ddd301a6377d2cc65cc034c63005ba576",
+  "uv.lock": "66f837b9b7ee668850a44a4f86b02879f0d96c101a79a26274693f2a45dcc122"
+}

@@ -1,0 +1,2 @@
+# Força quebras de linha LF (padrão Linux) no repositório, mesmo editando no Windows
+* text=auto eol=lf

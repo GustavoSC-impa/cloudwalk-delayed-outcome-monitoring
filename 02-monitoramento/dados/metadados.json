@@ -1,0 +1,22 @@
+{
+  "versao": 1,
+  "semente": 20261117,
+  "linhas_por_semana": 750,
+  "n_previsoes": 78000,
+  "n_historico": 9000,
+  "semanas_fluxo": 104,
+  "inicio_fluxo_inclusivo": "2023-01-02T00:00:00+00:00",
+  "fim_fluxo_exclusivo": "2024-12-30T00:00:00+00:00",
+  "fim_desenvolvimento_exclusivo": "2024-01-01T00:00:00+00:00",
+  "inicio_avaliacao_inclusivo": "2024-01-01T00:00:00+00:00",
+  "fim_disponibilizacao_exclusivo": "2025-01-13T00:00:00+00:00",
+  "atraso_desfecho_dias": 14,
+  "fuso_horario": "UTC",
+  "disponibilidade": "timestamp <= t e available_at <= t",
+  "modelo": "regra analitica congelada antes do inicio do fluxo; probabilidades ja fornecidas",
+  "sha256": {
+    "previsoes.csv": "9c5476fb55e610eeb4dbfb9981c426fdf821b00890a7f0f2942d26a210909917",
+    "desfechos.csv": "e22de231467d31145600d900c031ef82247abb3320338842ec560afb13450efb",
+    "historico.csv": "f93bba24a545dddee1dbdc4d9132deb748f8ddaaced53a25106b3a10c208fa53"
+  }
+}
