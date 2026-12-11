@@ -22,11 +22,13 @@ CORES = {
     # linha do tempo (transação → chegada do desfecho → alerta)
     "Transação": "#f58518",            # laranja (bolinha)
     "Chegada do desfecho": "#e41a1c",  # vermelho (bolinha)
-    "Alerta": "#67000d",               # rubro (bolinha)
+    "Alerta": "#67000d",               # rubro (bolinha): alerta do monitor de referência (Brier)
+    "Alerta do sinal": "#7b3294",      # roxo (bolinha): alerta do sinal antecipado
     "Mesma semana": "#000000",         # preto (linha ligando as bolinhas da mesma semana)
     "Faixa transação": "#d9d9d9",      # cinza claro (fundo)
     "Faixa chegada": "#a6a6a6",        # cinza médio (fundo)
     "Faixa alerta": "#737373",         # cinza escuro (fundo)
+    "Faixa alerta sinal": "#c4c4c4",   # cinza entre o claro e o médio (fundo)
 }
 CURVAS = ["Brier", "Probabilidade média"]  # curvas do gráfico de Brier
 
@@ -449,36 +451,59 @@ def grafico_decisoes(decisoes, titulo="Decisões do monitor"):
     return (faixas + curva + linha).properties(title=titulo, width=700, height=250)
 
 
-def grafico_linha_do_tempo(decisoes, titulo="Linha do tempo: transação → chegada do desfecho → alerta"):
-    """Cada semana de transação vira até 3 bolinhas ligadas por uma linha:
-    laranja = semana da transação; vermelha = semana em que os desfechos dela chegaram (14 dias depois);
-    rubro = decisão com alerta que usou esses desfechos (se houve alerta).
+def grafico_linha_do_tempo(decisoes, decisoes_sinal=None,
+                           titulo="Linha do tempo: transação → chegada do desfecho → alerta"):
+    """Cada semana de transação vira um conjunto de bolinhas ligadas por uma linha, de baixo para cima:
+    laranja = semana da transação;
+    roxo = decisão com alerta do sinal antecipado (1 semana depois), se `decisoes_sinal` for passada e houve alerta;
+    vermelha = semana em que os desfechos dela chegaram (14 dias depois);
+    rubro = decisão com alerta do monitor de referência (Brier) que usou esses desfechos (3 semanas depois), se houve.
 
-    Vem da tabela de decisões do monitor (janela por available_at): a decisão em t usa os desfechos que
-    chegaram em (t − 7 dias, t], que são as transações da semana que começou em t − 21 dias.
+    `decisoes`: tabela de `monitor.rodar_monitor_referencia` (a decisão em t usa as transações da semana
+    que começou em t − 21 dias). `decisoes_sinal`: tabela de `monitor.rodar_sinal` (a decisão em t usa a
+    semana que começou em t − 7 dias).
     """
-    ordem = ["Alerta", "Chegada do desfecho", "Transação"]  # de cima para baixo
+    ordem = ["Alerta do Brier", "Chegada do desfecho", "Transação"]  # de cima para baixo
+    fundos = [CORES["Faixa alerta"], CORES["Faixa chegada"], CORES["Faixa transação"]]
+    if decisoes_sinal is not None:
+        ordem.insert(2, "Alerta do sinal")
+        fundos.insert(2, CORES["Faixa alerta sinal"])
+
     linhas = []
+
+    def adicionar(semana, faixa, instante, passo):
+        linhas.append({"semana_transacao": semana, "faixa": faixa, "item": faixa, "instante": instante,
+                       "passo": passo})
+
     for _, d in decisoes[decisoes["decisao"] != "informacao_insuficiente"].iterrows():
         t = d["instante_decisao"].tz_localize(None)
         semana = t - pd.Timedelta(days=21)  # segunda-feira da semana de transação
-        linhas.append({"semana_transacao": semana, "faixa": "Transação", "item": "Transação", "instante": semana, "passo": 1})
-        linhas.append({"semana_transacao": semana, "faixa": "Chegada do desfecho", "item": "Chegada do desfecho", "instante": t - pd.Timedelta(days=7),
-                       "passo": 2})
+        adicionar(semana, "Transação", semana, 1)
+        adicionar(semana, "Chegada do desfecho", t - pd.Timedelta(days=7), 3)
         if d["alerta"]:
-            linhas.append({"semana_transacao": semana, "faixa": "Alerta", "item": "Alerta", "instante": t, "passo": 3})
-    pontos = pd.DataFrame(linhas)
+            adicionar(semana, "Alerta do Brier", t, 4)
+
+    if decisoes_sinal is not None:
+        for _, d in decisoes_sinal[decisoes_sinal["decisao"] != "informacao_insuficiente"].iterrows():
+            t = d["instante_decisao"].tz_localize(None)
+            semana = t - pd.Timedelta(days=7)
+            adicionar(semana, "Transação", semana, 1)
+            if d["alerta"]:
+                adicionar(semana, "Alerta do sinal", t, 2)
+
+    # a mesma semana pode aparecer nas duas tabelas: fica uma bolinha por semana e faixa
+    pontos = pd.DataFrame(linhas).drop_duplicates(["semana_transacao", "faixa"])
 
     rotulo_linha = "Mesma semana de transação"
-    cor = _cor_legenda({"Transação": CORES["Transação"], "Chegada do desfecho": CORES["Chegada do desfecho"],
-                        "Alerta": CORES["Alerta"], rotulo_linha: CORES["Mesma semana"]})
+    cores_itens = {"Transação": CORES["Transação"], "Alerta do sinal": CORES["Alerta do sinal"],
+                   "Chegada do desfecho": CORES["Chegada do desfecho"], "Alerta do Brier": CORES["Alerta"]}
+    itens = {f: cores_itens[f] for f in reversed(ordem)}  # legenda de baixo para cima, como no gráfico
+    itens[rotulo_linha] = CORES["Mesma semana"]
+    cor = _cor_legenda(itens)
     y = alt.Y("faixa:N", sort=ordem, title=None)  # faixa = linha do gráfico; item = legenda
 
     fundo = alt.Chart(pd.DataFrame({"faixa": ordem})).mark_rect().encode(
-        y=y,
-        fill=alt.Fill("faixa:N", legend=None,
-                      scale=alt.Scale(domain=ordem, range=[CORES["Faixa alerta"], CORES["Faixa chegada"],
-                                                           CORES["Faixa transação"]])),
+        y=y, fill=alt.Fill("faixa:N", legend=None, scale=alt.Scale(domain=ordem, range=fundos)),
     )
     ligacoes = _rotular(alt.Chart(pontos), rotulo_linha).mark_line(strokeWidth=1).encode(
         x="instante:T", y=y, detail="semana_transacao:T", order="passo:Q", color=cor,
@@ -491,6 +516,5 @@ def grafico_linha_do_tempo(decisoes, titulo="Linha do tempo: transação → che
                  alt.Tooltip("instante:T", title="Data")],
     )
     return (fundo + ligacoes + bolinhas).resolve_scale(fill="independent").properties(
-        title=titulo, width=800, height=200
+        title=titulo, width=800, height=60 * len(ordem)
     )
-
