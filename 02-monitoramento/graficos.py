@@ -436,7 +436,7 @@ def grafico_decisoes(decisoes, titulo="Decisões do monitor"):
                         rotulo_alerta: CORES["Anomalia"]})
 
     curva = _rotular(alt.Chart(tabela), rotulo_estat).mark_line(point=True).encode(
-        x=alt.X("instante_decisao:T", title="Instante da decisão (segunda-feira)"),
+        x=alt.X("instante_decisao:T", title="Instante da decisão (segunda-feira)", axis=alt.Axis(format="%m/%Y")),
         y=alt.Y("estatistica:Q", title="Brier", scale=alt.Scale(domain=[0.085, 0.400], nice=False)),
         color=cor,
         tooltip=["instante_decisao:T", "decisao:N", alt.Tooltip("estatistica:Q", format=".4f"), "n_observacoes:Q"],
@@ -509,7 +509,7 @@ def grafico_linha_do_tempo(decisoes, decisoes_sinal=None,
         x="instante:T", y=y, detail="semana_transacao:T", order="passo:Q", color=cor,
     )
     bolinhas = alt.Chart(pontos).mark_circle(size=60, opacity=1).encode(
-        x=alt.X("instante:T", title="Data"),
+        x=alt.X("instante:T", title="Data", axis=alt.Axis(format="%m/%Y")),
         y=y,
         color=cor,
         tooltip=[alt.Tooltip("semana_transacao:T", title="Semana da transação"), "item:N",
