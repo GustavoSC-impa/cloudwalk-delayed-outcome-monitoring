@@ -220,13 +220,14 @@ def grafico_erro_semanal(df, titulo="Erro médio por semana", limiar_anomalia=LI
 
 
 def _grafico_bolinhas_barras(tabela, col_a, col_b, rotulos, cores, titulo, titulo_y, titulo_barras, eixo_y=None,
-                             eixo_barras=None, mascara=None):
+                             eixo_barras=None, mascara=None, limiar=None):
     """Em cima: bolinhas de duas séries por semana (a e b). Embaixo: barra com |b − a|,
     na cor de "positivo" se b >= a e de "negativo" se b < a.
 
     `rotulos` e `cores`: dicionários com as chaves "a", "b", "positivo", "negativo".
     `tabela` precisa das colunas semana (sem fuso), n, `col_a` e `col_b`. `eixo_y` e `eixo_barras`: [mín, máx] fixos (opcionais).
     `mascara` (de `mascara_anomalas`, opcional): faixa cinza de fundo nas semanas anômalas, nas duas partes.
+    `limiar` (opcional): linha tracejada nas barras, no valor do limiar de alerta.
     """
     tabela = tabela.copy()
     tabela["diferenca"] = tabela[col_b] - tabela[col_a]
@@ -265,6 +266,10 @@ def _grafico_bolinhas_barras(tabela, col_a, col_b, rotulos, cores, titulo, titul
         tooltip=["semana:T", alt.Tooltip("diferenca:Q", title=titulo_barras, format="+.4f")],
     )
     baixo = guias + barras
+    if limiar is not None:
+        rotulo_limiar = f"Limiar de alerta ({limiar:.3f}, só acima da referência)"
+        linha = _linha_horizontal(limiar, rotulo_limiar, _cor_legenda({rotulo_limiar: CORES["Limiar"]}))
+        baixo = (baixo + linha).resolve_scale(color="independent")
 
     # Faixa cinza das semanas anômalas, atrás de tudo (legenda só na parte de cima)
     if mascara is not None:
@@ -295,13 +300,14 @@ def grafico_previsto_vs_desfecho(df, titulo="Previsto x desfecho por semana"):
     )
 
 
-def grafico_previsao_vs_referencia(tabela, titulo="Previsão x referência por semana", mascara=None):
+def grafico_previsao_vs_referencia(tabela, titulo="Previsão x referência por semana", mascara=None, limiar=None):
     """Em cima: bolinha laranja = probabilidade média prevista; azul = referência da semana.
     Embaixo: barra com |previsão − referência|, verde se a previsão ficou acima da referência
     e vermelha se ficou abaixo.
 
     `tabela` vem de `media_com_referencia` ou `media_com_referencia_fixa` (colunas prob_media e referencia).
     Se `mascara` (de `mascara_anomalas`) for passada, as semanas anômalas ganham uma faixa cinza de fundo.
+    Se `limiar` for passado, as barras ganham uma linha tracejada no limiar de alerta.
     """
     tabela = tabela.copy()
     tabela["semana"] = tabela["semana"].dt.tz_localize(None)  # evita o navegador converter UTC para hora local
@@ -312,7 +318,7 @@ def grafico_previsao_vs_referencia(tabela, titulo="Previsão x referência por s
         cores={"a": CORES["Referência (bolinha)"], "b": CORES["Probabilidade média"],
                "positivo": CORES["Erro positivo"], "negativo": CORES["Erro negativo"]},
         titulo=titulo, titulo_y="Probabilidade média", titulo_barras="|previsão − referência|",
-        eixo_y=EIXO_MEDIA_PREVISTA, eixo_barras=EIXO_DIFERENCA_REFERENCIA, mascara=mascara,
+        eixo_y=EIXO_MEDIA_PREVISTA, eixo_barras=EIXO_DIFERENCA_REFERENCIA, mascara=mascara, limiar=limiar,
     )
 
 
@@ -487,3 +493,4 @@ def grafico_linha_do_tempo(decisoes, titulo="Linha do tempo: transação → che
     return (fundo + ligacoes + bolinhas).resolve_scale(fill="independent").properties(
         title=titulo, width=800, height=200
     )
+

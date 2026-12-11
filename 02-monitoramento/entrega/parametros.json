@@ -26,5 +26,20 @@
     "regra": "alerta se estatistica >= limiar; se n_observacoes < minimo_observacoes, 'informação insuficiente'",
     "significado_alerta": "estado: alerta = true em toda decisão com estatistica >= limiar (não só no primeiro disparo)",
     "episodio": "decisões consecutivas com alerta; começa no primeiro alerta (instante_alerta) e termina na primeira decisão sem alerta"
+  },
+
+  "sinal_antecipado": {
+    "estrategia": "media_prevista_vs_referencia",
+    "usa_desfecho": false,
+    "estatistica": "média da probabilidade prevista na janela − referência",
+    "janela": "previsões da semana anterior à decisão: t − 7 dias < timestamp <= t (agrupa por timestamp)",
+    "janela_dias": 7,
+    "referencia": "média das médias semanais do histórico (12 semanas de 2022) e das semanas anteriores do fluxo que não deram alerta; acumulada, sem recomeçar a cada ano",
+    "semanas_em_alerta_na_referencia": false,
+    "minimo_observacoes": 600,
+    "limiar": 0.02,
+    "regra": "alerta se estatistica >= limiar (só quando a previsão fica acima da referência); se n_observacoes < minimo_observacoes, 'informação insuficiente'",
+    "significado_alerta": "estado: alerta = true em toda decisão com estatistica >= limiar (não só no primeiro disparo)",
+    "episodio": "decisões consecutivas com alerta; começa no primeiro alerta (instante_alerta) e termina na primeira decisão sem alerta"
   }
 }

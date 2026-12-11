@@ -1,4 +1,7 @@
-"""Monitor de referência: Brier dos desfechos que chegaram na semana anterior a cada decisão.
+"""Os dois monitores do desafio, decidindo semana a semana.
+
+- Monitor de referência (com desfecho): Brier dos desfechos que chegaram na semana anterior.
+- Sinal antecipado (sem desfecho): média prevista da semana anterior − referência acumulada.
 
 Simula a passagem do tempo: em cada segunda-feira `t`, usa só `replay.snapshot(t)`
 (previsões com timestamp <= t e desfechos com available_at <= t) e anota uma decisão.
@@ -10,10 +13,12 @@ from pathlib import Path
 
 import pandas as pd
 
+from graficos import semana_da_transacao
 from replay import Replay
 
 PASTA = Path(__file__).resolve().parent
 PARAMETROS = PASTA / "entrega" / "parametros.json"
+HISTORICO = PASTA / "dados" / "historico.csv"  # disponível desde o início: base da referência do sinal
 PASTA_RESULTADOS = PASTA.parent / "results"  # results/ na raiz do repositório
 
 
@@ -72,6 +77,51 @@ def rodar_monitor_referencia(ate=None, parametros=None, replay=None):
 
     colunas = ["instante_decisao", "estrategia", "periodo", "estatistica", "limiar", "n_observacoes",
                "alerta", "decisao"]
+    return pd.DataFrame(linhas)[colunas]
+
+
+def rodar_sinal(ate=None, parametros=None, replay=None):
+    """Simula as decisões semanais do sinal antecipado (sem desfecho) e devolve a tabela de decisões.
+
+    Em cada segunda `t`:
+    1. pega as previsões da semana anterior (t − 7 dias < timestamp <= t) e calcula a média prevista;
+    2. compara com a referência = média das médias semanais do histórico (2022) e das semanas
+       anteriores do fluxo que NÃO deram alerta (acumulada, sem recomeçar a cada ano);
+    3. alerta se média prevista − referência >= limiar;
+    4. se não deu alerta, a semana entra na referência das próximas decisões.
+    """
+    parametros = parametros or carregar_parametros()
+    replay = replay or Replay()
+    calendario, p = parametros["calendario"], parametros["sinal_antecipado"]
+
+    # Estado da referência: soma e quantidade das médias semanais que entram nela (começa com o histórico)
+    hist = pd.read_csv(HISTORICO, parse_dates=["timestamp"])
+    medias_hist = hist.groupby(semana_da_transacao(hist["timestamp"]))["probabilidade"].mean()
+    soma, qtd = medias_hist.sum(), len(medias_hist)
+
+    linhas = []
+    for t in instantes_de_decisao(calendario, ate):
+        previsoes = replay.snapshot(t).previsoes
+        janela = previsoes[previsoes["timestamp"] > t - pd.Timedelta(days=p["janela_dias"])]
+        n = len(janela)
+        referencia = soma / qtd
+
+        if n < p["minimo_observacoes"]:
+            decisao = {"estatistica": None, "media_prevista": None, "alerta": False,
+                       "decisao": "informacao_insuficiente"}
+        else:
+            media = janela["probabilidade"].mean()
+            alerta = bool(media - referencia >= p["limiar"])
+            decisao = {"estatistica": media - referencia, "media_prevista": media, "alerta": alerta,
+                       "decisao": "alerta" if alerta else "sem_alerta"}
+            if not alerta:  # semanas em alerta ficam fora da referência (para não contaminá-la)
+                soma, qtd = soma + media, qtd + 1
+
+        linhas.append({"instante_decisao": t, "estrategia": p["estrategia"], "periodo": periodo(t, calendario),
+                       "limiar": p["limiar"], "n_observacoes": n, "referencia": referencia, **decisao})
+
+    colunas = ["instante_decisao", "estrategia", "periodo", "estatistica", "limiar", "n_observacoes",
+               "alerta", "decisao", "media_prevista", "referencia"]
     return pd.DataFrame(linhas)[colunas]
 
 
