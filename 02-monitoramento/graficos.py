@@ -19,6 +19,14 @@ CORES = {
     "Desfecho": "#8b0018",             # vermelho escuro (bolinha)
     "Erro positivo": "#22b04b",        # verde (barra): desfecho > previsto
     "Erro negativo": "#8b0018",        # vermelho (barra): desfecho < previsto
+    # linha do tempo (transação → chegada do desfecho → alerta)
+    "Transação": "#f58518",            # laranja (bolinha)
+    "Chegada do desfecho": "#e41a1c",  # vermelho (bolinha)
+    "Alerta": "#67000d",               # rubro (bolinha)
+    "Mesma semana": "#000000",         # preto (linha ligando as bolinhas da mesma semana)
+    "Faixa transação": "#d9d9d9",      # cinza claro (fundo)
+    "Faixa chegada": "#a6a6a6",        # cinza médio (fundo)
+    "Faixa alerta": "#737373",         # cinza escuro (fundo)
 }
 CURVAS = ["Brier", "Probabilidade média"]  # curvas do gráfico de Brier
 
@@ -433,3 +441,49 @@ def grafico_decisoes(decisoes, titulo="Decisões do monitor"):
         x="instante_decisao:T", x2="fim:T", color=cor
     )
     return (faixas + curva + linha).properties(title=titulo, width=700, height=250)
+
+
+def grafico_linha_do_tempo(decisoes, titulo="Linha do tempo: transação → chegada do desfecho → alerta"):
+    """Cada semana de transação vira até 3 bolinhas ligadas por uma linha:
+    laranja = semana da transação; vermelha = semana em que os desfechos dela chegaram (14 dias depois);
+    rubro = decisão com alerta que usou esses desfechos (se houve alerta).
+
+    Vem da tabela de decisões do monitor (janela por available_at): a decisão em t usa os desfechos que
+    chegaram em (t − 7 dias, t], que são as transações da semana que começou em t − 21 dias.
+    """
+    ordem = ["Alerta", "Chegada do desfecho", "Transação"]  # de cima para baixo
+    linhas = []
+    for _, d in decisoes[decisoes["decisao"] != "informacao_insuficiente"].iterrows():
+        t = d["instante_decisao"].tz_localize(None)
+        semana = t - pd.Timedelta(days=21)  # segunda-feira da semana de transação
+        linhas.append({"semana_transacao": semana, "faixa": "Transação", "item": "Transação", "instante": semana, "passo": 1})
+        linhas.append({"semana_transacao": semana, "faixa": "Chegada do desfecho", "item": "Chegada do desfecho", "instante": t - pd.Timedelta(days=7),
+                       "passo": 2})
+        if d["alerta"]:
+            linhas.append({"semana_transacao": semana, "faixa": "Alerta", "item": "Alerta", "instante": t, "passo": 3})
+    pontos = pd.DataFrame(linhas)
+
+    rotulo_linha = "Mesma semana de transação"
+    cor = _cor_legenda({"Transação": CORES["Transação"], "Chegada do desfecho": CORES["Chegada do desfecho"],
+                        "Alerta": CORES["Alerta"], rotulo_linha: CORES["Mesma semana"]})
+    y = alt.Y("faixa:N", sort=ordem, title=None)  # faixa = linha do gráfico; item = legenda
+
+    fundo = alt.Chart(pd.DataFrame({"faixa": ordem})).mark_rect().encode(
+        y=y,
+        fill=alt.Fill("faixa:N", legend=None,
+                      scale=alt.Scale(domain=ordem, range=[CORES["Faixa alerta"], CORES["Faixa chegada"],
+                                                           CORES["Faixa transação"]])),
+    )
+    ligacoes = _rotular(alt.Chart(pontos), rotulo_linha).mark_line(strokeWidth=1).encode(
+        x="instante:T", y=y, detail="semana_transacao:T", order="passo:Q", color=cor,
+    )
+    bolinhas = alt.Chart(pontos).mark_circle(size=60, opacity=1).encode(
+        x=alt.X("instante:T", title="Data"),
+        y=y,
+        color=cor,
+        tooltip=[alt.Tooltip("semana_transacao:T", title="Semana da transação"), "item:N",
+                 alt.Tooltip("instante:T", title="Data")],
+    )
+    return (fundo + ligacoes + bolinhas).resolve_scale(fill="independent").properties(
+        title=titulo, width=800, height=200
+    )
