@@ -141,3 +141,35 @@ def episodios(decisoes):
         ultimo_alerta=("instante_decisao", "last"),
         semanas_em_alerta=("alerta", "size"),
     ).reset_index(drop=True)
+
+
+def main():
+    """Comando único: roda os dois monitores no calendário completo e salva as tabelas em results/.
+
+    Uso (na raiz do repositório): uv run --frozen python 02-monitoramento/monitor.py
+    """
+    import time
+
+    inicio = time.perf_counter()
+    parametros = carregar_parametros()
+    replay = Replay()
+
+    decisoes = {"brier": rodar_monitor_referencia(parametros=parametros, replay=replay),
+                "sinal": rodar_sinal(parametros=parametros, replay=replay)}
+
+    PASTA_RESULTADOS.mkdir(exist_ok=True)
+    for nome, tabela in decisoes.items():
+        tabela.to_csv(PASTA_RESULTADOS / f"decisoes_{nome}.csv", index=False)
+        eps = episodios(tabela)
+        eps.to_csv(PASTA_RESULTADOS / f"episodios_{nome}.csv", index=False)
+
+        print(f"\n== {nome}: {len(tabela)} decisões ==")
+        print(tabela.groupby(["periodo", "decisao"]).size().to_string())
+        print("Episódios:")
+        print(eps.to_string(index=False) if len(eps) else "(nenhum)")
+
+    print(f"\nTabelas salvas em {PASTA_RESULTADOS} ({time.perf_counter() - inicio:.1f} s no total)")
+
+
+if __name__ == "__main__":
+    main()

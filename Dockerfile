@@ -13,5 +13,6 @@ RUN uv sync --frozen
 # 2) Depois o código e os dados
 COPY . .
 
-# Comando padrão (será trocado pelo script do monitor)
-CMD ["uv", "run", "--frozen", "python", "02-monitoramento/replay.py", "--ate", "2023-06-01T00:00:00Z"]
+# Comando padrão: roda os dois monitores no calendário completo e salva as tabelas em /app/results
+# (monte a pasta para receber os arquivos: docker run --rm -v "$(pwd)/results:/app/results" monitoring)
+CMD ["uv", "run", "--frozen", "python", "02-monitoramento/monitor.py"]
