@@ -1,0 +1,30 @@
+{
+  "congelado_em": "2026-12-10",
+  "observacao": "Parâmetros escolhidos só com o histórico (2022) e o desenvolvimento (2023). Não alterar depois de iniciar a avaliação (2024).",
+
+  "calendario": {
+    "cadencia": "semanal: toda segunda-feira 00:00 UTC",
+    "primeira_decisao": "2023-01-09T00:00:00Z",
+    "ultima_decisao": "2025-01-13T00:00:00Z",
+    "inicio_avaliacao": "2024-01-01T00:00:00Z",
+    "fim_fluxo": "2024-12-30T00:00:00Z",
+    "periodos_por_instante_decisao": {
+      "desenvolvimento": "[2023-01-09, 2024-01-01)",
+      "avaliacao": "[2024-01-01, 2024-12-30]",
+      "pos_fluxo": "(2024-12-30, 2025-01-13]  (só chegada dos desfechos pendentes; alertas relatados à parte)"
+    }
+  },
+
+  "monitor_referencia": {
+    "estrategia": "brier",
+    "usa_desfecho": true,
+    "estatistica": "Brier = média de (desfecho − probabilidade)² na janela",
+    "janela": "desfechos que chegaram na semana anterior à decisão: t − 7 dias < available_at <= t (agrupa por available_at)",
+    "janela_dias": 7,
+    "minimo_observacoes": 600,
+    "limiar": 0.20,
+    "regra": "alerta se estatistica >= limiar; se n_observacoes < minimo_observacoes, 'informação insuficiente'",
+    "significado_alerta": "estado: alerta = true em toda decisão com estatistica >= limiar (não só no primeiro disparo)",
+    "episodio": "decisões consecutivas com alerta; começa no primeiro alerta (instante_alerta) e termina na primeira decisão sem alerta"
+  }
+}

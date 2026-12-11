@@ -401,3 +401,35 @@ def grafico_brier_limiar(df, limiar=LIMIAR_ANOMALIA, titulo="Brier por semana e 
     )
     linha = _linha_horizontal(limiar, rotulo_limiar, cor)
     return (curva + linha).properties(title=titulo, width=700, height=250)
+
+
+def grafico_decisoes(decisoes, titulo="Decisões do monitor"):
+    """Estatística de cada decisão (por instante de decisão) + limiar + faixa cinza nas decisões com alerta.
+
+    `decisoes` é a tabela de `monitor.rodar_monitor_referencia`. Decisões com informação insuficiente
+    não têm estatística e ficam sem ponto.
+    """
+    tabela = decisoes.copy()
+    tabela["instante_decisao"] = tabela["instante_decisao"].dt.tz_localize(None)  # evita conversão p/ hora local
+    limiar = tabela["limiar"].iloc[0]
+
+    rotulo_estat = "Brier dos desfechos da última semana"
+    rotulo_limiar = f"Limiar de alerta ({limiar:.2f})"
+    rotulo_alerta = "Decisão com alerta (até a próxima decisão)"
+    cor = _cor_legenda({rotulo_estat: CORES["Brier"], rotulo_limiar: CORES["Limiar"],
+                        rotulo_alerta: CORES["Anomalia"]})
+
+    curva = _rotular(alt.Chart(tabela), rotulo_estat).mark_line(point=True).encode(
+        x=alt.X("instante_decisao:T", title="Instante da decisão (segunda-feira)"),
+        y=alt.Y("estatistica:Q", title="Brier", scale=alt.Scale(domain=[0.085, 0.400], nice=False)),
+        color=cor,
+        tooltip=["instante_decisao:T", "decisao:N", alt.Tooltip("estatistica:Q", format=".4f"), "n_observacoes:Q"],
+    )
+    linha = _linha_horizontal(limiar, rotulo_limiar, cor)
+
+    alertas = tabela[tabela["alerta"]].copy()
+    alertas["fim"] = alertas["instante_decisao"] + pd.Timedelta(days=7)
+    faixas = _rotular(alt.Chart(alertas), rotulo_alerta).mark_rect(opacity=0.15).encode(
+        x="instante_decisao:T", x2="fim:T", color=cor
+    )
+    return (faixas + curva + linha).properties(title=titulo, width=700, height=250)
